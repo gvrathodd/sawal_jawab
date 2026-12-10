@@ -24,7 +24,6 @@ function KnowledgeLattice({ mode, pointerRef }: MatrixProps) {
   const slabsRef = useRef<(THREE.Mesh | null)[]>([]);
   const nodesRef = useRef<(THREE.Mesh | null)[]>([]);
 
-  // Isometric spiral lattice of 11 frosted-glass document slabs + citation nodes
   const { slabs, connections } = useMemo(() => {
     const items: SlabDef[] = [];
     const count = 11;
@@ -57,22 +56,24 @@ function KnowledgeLattice({ mode, pointerRef }: MatrixProps) {
     const t = state.clock.elapsedTime;
     const isQuerying = mode === "querying";
     const isResults = mode === "results";
+    const isPortrait = state.size.width < 768;
 
-    // Camera reactivity: dolly slightly closer when querying, drift gently when reading results
-    const targetCamZ = isQuerying ? 5.15 : isResults ? 6.45 : 6.0;
-    const targetCamX = pointerRef.current.x * 0.35 + (isResults ? -0.35 : 0);
+    const portraitZOffset = isPortrait ? 1.1 : 0;
+    const targetCamZ = (isQuerying ? 5.15 : isResults ? 6.45 : 6.0) + portraitZOffset;
+    const targetCamX = pointerRef.current.x * 0.35 + (isResults && !isPortrait ? -0.35 : 0);
     const targetCamY = pointerRef.current.y * 0.22;
 
     state.camera.position.x = THREE.MathUtils.lerp(state.camera.position.x, targetCamX, 0.05);
     state.camera.position.y = THREE.MathUtils.lerp(state.camera.position.y, targetCamY, 0.05);
     state.camera.position.z = THREE.MathUtils.lerp(state.camera.position.z, targetCamZ, 0.05);
-    state.camera.lookAt(isResults ? 0.5 : 0, 0, 0);
+    state.camera.lookAt(isResults && !isPortrait ? 0.5 : 0, 0, 0);
 
     if (groupRef.current) {
-      const targetPosX = isResults ? 2.35 : 0.25;
+      const targetPosX = isPortrait ? 0 : isResults ? 2.35 : 0.25;
       const targetPosY = isResults ? 0.45 : 0;
       const targetPosZ = isResults ? -1.4 : 0;
-      const targetScale = isResults ? 0.72 : isQuerying ? 0.92 : 1.0;
+      const baseScale = isPortrait ? 0.76 : 1.0;
+      const targetScale = baseScale * (isResults ? 0.72 : isQuerying ? 0.92 : 1.0);
 
       groupRef.current.position.x = THREE.MathUtils.lerp(groupRef.current.position.x, targetPosX, 0.045);
       groupRef.current.position.y = THREE.MathUtils.lerp(groupRef.current.position.y, targetPosY, 0.045);
@@ -93,7 +94,6 @@ function KnowledgeLattice({ mode, pointerRef }: MatrixProps) {
       );
     }
 
-    // Align slabs slightly toward center when querying; illuminate nodes
     slabs.forEach((slab, i) => {
       const mesh = slabsRef.current[i];
       const node = nodesRef.current[i];
@@ -104,7 +104,7 @@ function KnowledgeLattice({ mode, pointerRef }: MatrixProps) {
         mesh.position.y = THREE.MathUtils.lerp(mesh.position.y, slab.basePos[1] * pull + bob, 0.06);
         mesh.position.z = THREE.MathUtils.lerp(mesh.position.z, slab.basePos[2] * pull, 0.06);
         const mat = mesh.material as THREE.MeshPhysicalMaterial;
-        mat.opacity = THREE.MathUtils.lerp(mat.opacity, isResults ? 0.35 : 0.9, 0.06);
+        mat.opacity = THREE.MathUtils.lerp(mat.opacity, isResults ? 0.32 : 0.9, 0.06);
       }
       if (node) {
         node.position.x = THREE.MathUtils.lerp(node.position.x, slab.basePos[0] * pull, 0.06);
@@ -116,9 +116,8 @@ function KnowledgeLattice({ mode, pointerRef }: MatrixProps) {
       }
     });
 
-    // Travelling filament pulse along spiral path during query
     if (pulseRef.current) {
-      const idx = ((t * (isQuerying ? 4.5 : 1.2)) % (slabs.length - 1));
+      const idx = (t * (isQuerying ? 4.5 : 1.2)) % (slabs.length - 1);
       const i0 = Math.floor(idx);
       const frac = idx - i0;
       const a = slabs[i0].basePos;
@@ -225,12 +224,22 @@ export function SceneCanvas({ mode }: { mode: SceneMode }) {
   const pointerRef = useRef({ x: 0, y: 0 });
 
   useEffect(() => {
+    function update(cx: number, cy: number) {
+      pointerRef.current.x = (cx / window.innerWidth) * 2 - 1;
+      pointerRef.current.y = -((cy / window.innerHeight) * 2 - 1);
+    }
     function onMove(e: MouseEvent) {
-      pointerRef.current.x = (e.clientX / window.innerWidth) * 2 - 1;
-      pointerRef.current.y = -((e.clientY / window.innerHeight) * 2 - 1);
+      update(e.clientX, e.clientY);
+    }
+    function onTouch(e: TouchEvent) {
+      if (e.touches[0]) update(e.touches[0].clientX, e.touches[0].clientY);
     }
     window.addEventListener("mousemove", onMove, { passive: true });
-    return () => window.removeEventListener("mousemove", onMove);
+    window.addEventListener("touchmove", onTouch, { passive: true });
+    return () => {
+      window.removeEventListener("mousemove", onMove);
+      window.removeEventListener("touchmove", onTouch);
+    };
   }, []);
 
   return (

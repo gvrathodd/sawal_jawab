@@ -101,7 +101,7 @@ function renderInline(
           whileTap={{ scale: 0.92 }}
           onClick={() => onOpenSource(msgId, n)}
           aria-label={`Show source ${n}`}
-          className="mx-0.5 inline-flex h-5 min-w-[20px] items-center justify-center rounded border border-[#F97316]/45 bg-[#F97316]/15 px-1.5 align-baseline font-mono text-[11px] font-medium text-[#F97316] transition-colors hover:bg-[#F97316] hover:text-black"
+          className="mx-0.5 inline-flex h-6 min-w-[24px] items-center justify-center rounded border border-[#F97316]/45 bg-[#F97316]/15 px-1.5 align-baseline font-mono text-[11px] font-medium text-[#F97316] transition-colors hover:bg-[#F97316] hover:text-black"
         >
           {n}
         </motion.button>
@@ -199,6 +199,7 @@ export default function App() {
   const [messages, setMessages] = useState<Message[]>([]);
   const [question, setQuestion] = useState("");
   const [busy, setBusy] = useState(false);
+  const [mobileDrawerOpen, setMobileDrawerOpen] = useState(false);
   const [openSources, setOpenSources] = useState<Record<string, boolean>>({});
   const [flashedSource, setFlashedSource] = useState<string | null>(null);
   const msgCounter = useRef(0);
@@ -234,6 +235,7 @@ export default function App() {
   async function ask(rawQ: string, isRetry = false) {
     const q = rawQ.trim();
     if (!q || busy) return;
+    setMobileDrawerOpen(false);
     if (!isRetry) {
       const uid = ++msgCounter.current;
       setMessages((prev) => [...prev, { id: uid, kind: "user", text: q }]);
@@ -294,88 +296,105 @@ export default function App() {
 
   const corpusLabel = health
     ? isWebsiteOnly
-      ? `${health.web_pages} UGAC web pages`
+      ? `${health.web_pages} UGAC pages`
       : `${health.documents.length} PDFs${health.web_pages ? ` + ${health.web_pages} web` : ""} · ${health.chunks} passages`
     : "Connecting to corpus…";
 
   return (
-    <div className="relative min-h-screen text-zinc-100">
+    <div className="relative min-h-[100dvh] text-zinc-100">
       <SceneCanvas mode={sceneMode} />
 
-      <div className="relative z-10 mx-auto grid min-h-screen max-w-[1440px] grid-cols-1 gap-6 px-4 py-4 lg:grid-cols-12 lg:px-8 lg:py-6">
-        {/* Left Spatial Corpus Rail (3 cols) */}
+      <div className="relative z-10 mx-auto grid min-h-[100dvh] max-w-[1440px] grid-cols-1 gap-4 px-3 py-3 sm:gap-6 sm:px-6 sm:py-5 lg:grid-cols-12 lg:px-8 lg:py-6">
+        {/* Left Spatial Corpus Rail (3 cols on lg, compact collapsible bar on mobile) */}
         <aside className="lg:col-span-3">
-          <div className="hud-glass sticky top-6 flex flex-col gap-5 rounded-xl p-5">
-            <div className="flex items-center justify-between border-b border-white/[0.08] pb-4">
-              <div className="flex items-center gap-2.5">
-                <img src="/static/logo.svg" alt="" className="h-6 w-6 rounded-sm" />
-                <span className="font-grotesk text-[15px] font-semibold tracking-tight text-white">
-                  Sawal Jawab
-                </span>
+          <div className="hud-glass rounded-xl p-3.5 sm:p-5 lg:sticky lg:top-6 lg:flex lg:flex-col lg:gap-5">
+            <div className="flex items-center justify-between gap-2 lg:border-b lg:border-white/[0.08] lg:pb-4">
+              <div className="flex min-w-0 items-center gap-2.5">
+                <img src="/static/logo.svg" alt="" className="h-6 w-6 shrink-0 rounded-sm" />
+                <div className="min-w-0">
+                  <span className="block truncate font-grotesk text-[15px] font-semibold tracking-tight text-white">
+                    Sawal Jawab
+                  </span>
+                  <span className="block truncate font-mono text-[10px] text-zinc-400 lg:hidden">
+                    {corpusLabel}
+                  </span>
+                </div>
               </div>
-              <a
-                href="https://github.com/gvrathodd/sawal_jawab"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="rounded border border-white/10 px-2 py-1 font-mono text-[11px] text-zinc-400 transition-colors hover:border-[#F97316]/60 hover:text-white"
-              >
-                GitHub
-              </a>
+              <div className="flex shrink-0 items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setMobileDrawerOpen((v) => !v)}
+                  aria-expanded={mobileDrawerOpen}
+                  className="min-h-[36px] rounded-md border border-white/15 bg-white/[0.04] px-2.5 py-1 font-mono text-[11px] text-zinc-200 lg:hidden"
+                >
+                  {mobileDrawerOpen ? "Hide index" : "Corpus & samples"}
+                </button>
+                <a
+                  href="https://github.com/gvrathodd/sawal_jawab"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex min-h-[36px] items-center rounded border border-white/10 px-2.5 py-1 font-mono text-[11px] text-zinc-400 transition-colors hover:border-[#F97316]/60 hover:text-white"
+                >
+                  GitHub
+                </a>
+              </div>
             </div>
 
-            <div>
-              <div className="mb-1.5 flex items-center justify-between">
-                <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-zinc-500">
-                  Indexed Corpus
-                </span>
-                <span className="h-1.5 w-1.5 rounded-full bg-[#F97316] shadow-[0_0_8px_#F97316]" />
+            <div className={`${mobileDrawerOpen ? "mt-4 flex flex-col gap-4 border-t border-white/[0.08] pt-4" : "hidden"} lg:flex lg:flex-col lg:gap-5`}>
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <span className="font-mono text-[10px] uppercase tracking-[0.12em] text-zinc-500">
+                    Indexed Corpus
+                  </span>
+                  <span className="h-1.5 w-1.5 rounded-full bg-[#F97316] shadow-[0_0_8px_#F97316]" />
+                </div>
+                <p className="font-mono text-xs text-zinc-200">{corpusLabel}</p>
+                {health && (
+                  <ul className="mt-2.5 max-h-36 space-y-1 overflow-y-auto pr-1 font-mono text-[11px] text-zinc-400">
+                    {health.documents.map((doc) => (
+                      <li key={doc} className="truncate">
+                        · {prettyName(doc)}
+                      </li>
+                    ))}
+                    {health.web_pages > 0 && (
+                      <li className="truncate">· ugac.iitmandi.ac.in ({health.web_pages} pages)</li>
+                    )}
+                  </ul>
+                )}
               </div>
-              <p className="font-mono text-xs text-zinc-200">{corpusLabel}</p>
-              {health && (
-                <ul className="mt-2.5 max-h-36 space-y-1 overflow-y-auto pr-1 font-mono text-[11px] text-zinc-400">
-                  {health.documents.map((doc) => (
-                    <li key={doc} className="truncate">
-                      · {prettyName(doc)}
-                    </li>
+
+              <div className="border-t border-white/[0.08] pt-4">
+                <span className="mb-2.5 block font-mono text-[10px] uppercase tracking-[0.12em] text-zinc-500">
+                  Sample Queries
+                </span>
+                <div className="space-y-2">
+                  {examples.map((ex, i) => (
+                    <TiltCard
+                      key={ex}
+                      asButton
+                      tiltStrength={5}
+                      onClick={() => ask(ex)}
+                      className="!rounded-lg p-3"
+                    >
+                      <div className="flex items-baseline gap-2.5 text-left">
+                        <span className="font-mono text-[10px] text-[#F97316]">0{i + 1}</span>
+                        <span className="text-xs leading-snug text-zinc-200">{ex}</span>
+                      </div>
+                    </TiltCard>
                   ))}
-                  {health.web_pages > 0 && (
-                    <li className="truncate">· ugac.iitmandi.ac.in ({health.web_pages} pages)</li>
-                  )}
-                </ul>
-              )}
-            </div>
-
-            <div className="border-t border-white/[0.08] pt-4">
-              <span className="mb-2.5 block font-mono text-[10px] uppercase tracking-[0.12em] text-zinc-500">
-                Sample Queries
-              </span>
-              <div className="space-y-2">
-                {examples.map((ex, i) => (
-                  <TiltCard
-                    key={ex}
-                    asButton
-                    tiltStrength={5}
-                    onClick={() => ask(ex)}
-                    className="!rounded-lg p-2.5"
-                  >
-                    <div className="flex items-baseline gap-2.5 text-left">
-                      <span className="font-mono text-[10px] text-[#F97316]">0{i + 1}</span>
-                      <span className="text-xs leading-snug text-zinc-200">{ex}</span>
-                    </div>
-                  </TiltCard>
-                ))}
+                </div>
               </div>
-            </div>
 
-            <p className="border-t border-white/[0.08] pt-3 font-mono text-[10px] leading-relaxed text-zinc-500">
-              Strict BM25 retrieval. Unsupported queries refuse deterministically.
-            </p>
+              <p className="border-t border-white/[0.08] pt-3 font-mono text-[10px] leading-relaxed text-zinc-500">
+                Strict BM25 retrieval. Unsupported queries refuse deterministically.
+              </p>
+            </div>
           </div>
         </aside>
 
         {/* Right Spatial Workspace (9 cols) */}
-        <div className="flex flex-col lg:col-span-9">
-          <main className="flex-1 pb-28">
+        <div className="flex min-w-0 flex-col lg:col-span-9">
+          <main className="flex-1 pb-24 sm:pb-28">
             <AnimatePresence mode="wait">
               {messages.length === 0 ? (
                 <motion.section
@@ -384,20 +403,35 @@ export default function App() {
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: -10 }}
                   transition={{ duration: 0.35, ease: [0.16, 1, 0.3, 1] }}
-                  className="grid min-h-[62vh] grid-cols-1 items-end gap-8 py-8 md:grid-cols-12"
+                  className="grid grid-cols-1 items-end gap-5 py-3 sm:min-h-[58vh] sm:gap-8 sm:py-8 md:grid-cols-12"
                 >
-                  <div className="hud-glass rounded-2xl p-7 md:col-span-7">
-                    <span className="mb-3 inline-flex items-center gap-2 font-mono text-[11px] uppercase tracking-[0.14em] text-[#F97316]">
+                  <div className="hud-glass rounded-2xl p-5 sm:p-7 md:col-span-7">
+                    <span className="mb-2.5 inline-flex items-center gap-2 font-mono text-[10px] uppercase tracking-[0.14em] text-[#F97316] sm:text-[11px]">
                       <span className="h-1.5 w-1.5 rounded-full bg-[#F97316]" />
                       IIT MANDI · KNOWLEDGE MATRIX
                     </span>
-                    <h1 className="font-display text-5xl leading-[1.04] tracking-tight text-white sm:text-6xl">
+                    <h1 className="font-display text-4xl leading-[1.04] tracking-tight text-white sm:text-5xl lg:text-6xl">
                       Verified answers from institute records.
                     </h1>
-                    <p className="mt-4 max-w-lg text-sm leading-relaxed text-zinc-400">
+                    <p className="mt-3 max-w-lg text-sm leading-relaxed text-zinc-400">
                       Every factual claim is anchored to retrieved institute PDFs and UGAC pages,
                       with clickable source excerpts and deterministic refusal when evidence is absent.
                     </p>
+
+                    {/* Quick tappable chips visible right away on mobile */}
+                    <div className="mt-4 grid grid-cols-1 gap-2 sm:hidden">
+                      {examples.slice(0, 3).map((ex, i) => (
+                        <button
+                          key={ex}
+                          type="button"
+                          onClick={() => ask(ex)}
+                          className="flex min-h-[44px] items-center gap-2.5 rounded-lg border border-white/10 bg-white/[0.03] px-3 py-2 text-left text-xs text-zinc-200 active:scale-[0.98]"
+                        >
+                          <span className="font-mono text-[10px] text-[#F97316]">0{i + 1}</span>
+                          <span>{ex}</span>
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <div className="space-y-3 md:col-span-5">
@@ -418,7 +452,7 @@ export default function App() {
                   key="thread"
                   initial={{ opacity: 0 }}
                   animate={{ opacity: 1 }}
-                  className="space-y-5 pt-2"
+                  className="space-y-4 pt-1 sm:space-y-5 sm:pt-2"
                 >
                   {messages.map((m) => {
                     if (m.kind === "user") {
@@ -430,7 +464,7 @@ export default function App() {
                           transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
                           className="flex justify-end"
                         >
-                          <div className="hud-glass max-w-2xl rounded-xl border-t-[#F97316]/50 px-5 py-3 text-sm font-medium text-white">
+                          <div className="hud-glass max-w-[90%] rounded-xl border-t-[#F97316]/50 px-4 py-2.5 text-sm font-medium text-white sm:max-w-2xl sm:px-5 sm:py-3">
                             {m.text}
                           </div>
                         </motion.div>
@@ -443,7 +477,7 @@ export default function App() {
                           key={m.id}
                           initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
-                          className="hud-glass-elevated flex items-center gap-3 rounded-xl px-5 py-4 font-mono text-xs text-zinc-300"
+                          className="hud-glass-elevated flex items-center gap-3 rounded-xl px-4 py-3.5 font-mono text-xs text-zinc-300 sm:px-5 sm:py-4"
                         >
                           <span className="h-2 w-2 animate-ping rounded-full bg-[#F97316]" />
                           Traversing knowledge lattice and verifying passages…
@@ -458,7 +492,7 @@ export default function App() {
                           initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
                           role="alert"
-                          className="hud-glass-elevated rounded-xl border-t-red-500/60 p-5"
+                          className="hud-glass-elevated rounded-xl border-t-red-500/60 p-4 sm:p-5"
                         >
                           <p className="text-sm text-red-300">{m.message}</p>
                           <motion.button
@@ -468,7 +502,7 @@ export default function App() {
                               setMessages((prev) => prev.filter((x) => x.id !== m.id));
                               ask(m.question, true);
                             }}
-                            className="mt-3 rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 font-mono text-xs text-white hover:border-[#F97316]"
+                            className="mt-3 min-h-[40px] rounded-lg border border-white/15 bg-white/5 px-3.5 py-1.5 font-mono text-xs text-white hover:border-[#F97316]"
                           >
                             Retry query
                           </motion.button>
@@ -482,7 +516,7 @@ export default function App() {
                           key={m.id}
                           initial={{ opacity: 0, y: 10 }}
                           animate={{ opacity: 1, y: 0 }}
-                          className="hud-glass-elevated rounded-xl border-t-amber-400/50 p-5"
+                          className="hud-glass-elevated rounded-xl border-t-amber-400/50 p-4 sm:p-5"
                         >
                           <div className="mb-1.5 font-mono text-[11px] uppercase tracking-[0.12em] text-amber-300">
                             Not in the documents
@@ -513,7 +547,7 @@ export default function App() {
                         initial={{ opacity: 0, y: 12 }}
                         animate={{ opacity: 1, y: 0 }}
                         transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
-                        className="hud-glass-elevated rounded-2xl p-6"
+                        className="hud-glass-elevated rounded-2xl p-4 sm:p-6"
                       >
                         <FormattedAnswer
                           text={m.answer}
@@ -547,15 +581,15 @@ export default function App() {
                                       onClick={() =>
                                         setOpenSources((prev) => ({ ...prev, [key]: !prev[key] }))
                                       }
-                                      className="flex w-full items-center gap-3 px-3 py-2 text-left text-xs"
+                                      className="flex min-h-[44px] w-full items-center gap-2.5 px-3 py-2 text-left text-xs sm:gap-3"
                                     >
-                                      <span className="grid h-5 min-w-[20px] place-items-center rounded bg-[#F97316]/15 font-mono text-[11px] font-semibold text-[#F97316]">
+                                      <span className="grid h-5 min-w-[20px] shrink-0 place-items-center rounded bg-[#F97316]/15 font-mono text-[11px] font-semibold text-[#F97316]">
                                         {s.n}
                                       </span>
-                                      <span className="flex-1 truncate font-medium text-zinc-200">
+                                      <span className="min-w-0 flex-1 truncate font-medium text-zinc-200">
                                         {s.url ? s.source : prettyName(s.source)}
                                       </span>
-                                      <span className="rounded border border-white/10 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
+                                      <span className="shrink-0 rounded border border-white/10 px-1.5 py-0.5 font-mono text-[10px] text-zinc-400">
                                         {s.url ? "UGAC Web" : `p. ${s.page}`}
                                       </span>
                                     </button>
@@ -570,7 +604,7 @@ export default function App() {
                                             href={s.url}
                                             target="_blank"
                                             rel="noopener noreferrer"
-                                            className="mt-2 inline-block font-mono text-[11px] text-[#F97316] hover:underline"
+                                            className="mt-2 inline-flex min-h-[36px] items-center font-mono text-[11px] text-[#F97316] hover:underline"
                                           >
                                             Open page on ugac.iitmandi.ac.in ↗
                                           </a>
@@ -593,10 +627,10 @@ export default function App() {
           </main>
 
           {/* Floating Glass Command Dock */}
-          <div className="sticky bottom-4 z-20 mt-auto">
+          <div className="sticky bottom-2 z-20 mt-auto pb-[env(safe-area-inset-bottom)] sm:bottom-4">
             <form
               onSubmit={handleSubmit}
-              className="dock-focus-ring hud-glass-elevated flex items-end gap-3 rounded-2xl p-2 pl-4"
+              className="dock-focus-ring hud-glass-elevated flex items-end gap-2 rounded-2xl p-1.5 pl-3.5 sm:gap-3 sm:p-2 sm:pl-4"
             >
               <span className="pb-2.5 font-mono text-sm text-[#F97316]" aria-hidden="true">
                 /
@@ -620,20 +654,20 @@ export default function App() {
                     handleSubmit(e);
                   }
                 }}
-                placeholder="Query attendance rules, minor credits, shuttle timings, course codes…"
-                className="max-h-36 min-h-[40px] flex-1 resize-none border-0 bg-transparent py-2 text-sm text-white placeholder:text-zinc-500 focus:outline-none"
+                placeholder="Ask a campus question…"
+                className="max-h-36 min-h-[44px] flex-1 resize-none border-0 bg-transparent py-2.5 text-base text-white placeholder:text-zinc-500 focus:outline-none sm:text-sm"
               />
               <motion.button
                 type="submit"
                 disabled={busy || !question.trim()}
                 whileTap={{ scale: 0.96 }}
-                className="flex h-10 shrink-0 items-center gap-2 rounded-xl bg-[#F97316] px-4 font-mono text-xs font-semibold text-black transition-opacity disabled:cursor-not-allowed disabled:opacity-40"
+                className="flex h-11 shrink-0 items-center gap-1.5 rounded-xl bg-[#F97316] px-3.5 font-mono text-xs font-semibold text-black transition-opacity disabled:cursor-not-allowed disabled:opacity-40 sm:h-10 sm:px-4"
               >
                 <span>Query</span>
                 <span aria-hidden="true">→</span>
               </motion.button>
             </form>
-            <div className="mt-1.5 flex justify-between px-2 font-mono text-[10px] text-zinc-500">
+            <div className="mt-1.5 hidden justify-between px-2 font-mono text-[10px] text-zinc-500 sm:flex">
               <span>Enter to query · Shift+Enter newline</span>
               <span>Verify cited page before relying on an answer</span>
             </div>
