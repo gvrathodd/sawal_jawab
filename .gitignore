@@ -17,3 +17,5 @@ sawal_jawab/
 Design Insipration/
 # downloaded website text (re-create with: python crawl_site.py)
 web_cache/
+frontend/node_modules/
+frontend/dist/
