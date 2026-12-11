@@ -330,7 +330,7 @@ export default function App() {
                   {mobileDrawerOpen ? "Hide index" : "Corpus & samples"}
                 </button>
                 <a
-                  href="https://github.com/gvrathodd/sawal_jawab"
+                  href="https://github.com/NeelMoradiya196/sawal_jawab"
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex min-h-[36px] items-center rounded border border-white/10 px-2.5 py-1 font-mono text-[11px] text-zinc-400 transition-colors hover:border-[#F97316]/60 hover:text-white"

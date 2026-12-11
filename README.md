@@ -153,7 +153,7 @@ Decisions:
 Requirements: Python 3.10+ and a free Gemini API key from <https://aistudio.google.com>.
 
 ```powershell
-git clone https://github.com/gvrathodd/sawal_jawab.git
+git clone https://github.com/NeelMoradiya196/sawal_jawab.git
 cd sawal_jawab
 pip install -r requirements.txt
 Copy-Item .env.example .env      # then open .env and paste your key
